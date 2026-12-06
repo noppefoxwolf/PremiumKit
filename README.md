@@ -1,7 +1,7 @@
 # PremiumKit
 
-`PremiumKit` は、iOS アプリのプレミアム機能（課金ガード・バッジ表示・ペイウォール遷移）を SwiftUI の標準コンポーネントと同じ感覚で実装できるライブラリです。  
-`EnvironmentValues` と `UITraitCollection` を `UITraitBridgedEnvironmentKey` でブリッジしているため、SwiftUI と UIKit が混在するアプリでも課金状態を一貫して伝播できます。
+`PremiumKit` is a SwiftUI library for gating premium features with familiar drop-in wrappers around standard SwiftUI controls.  
+Because its environment values are bridged to `UITraitCollection` via `UITraitBridgedEnvironmentKey`, premium state propagates seamlessly across SwiftUI and UIKit boundaries.
 
 ## Requirements
 
@@ -10,7 +10,7 @@
 
 ## Installation
 
-Swift Package Manager で追加してください。
+Add `PremiumKit` via Swift Package Manager:
 
 ```swift
 dependencies: [
@@ -20,39 +20,39 @@ dependencies: [
 
 ---
 
-## どの機能にどの API を使うか（Use Case Guide）
+## Use Case Guide
 
-### 1. 非プレミアム時の振る舞いを選ぶ（`PremiumBehavior`）
+### 1. Choose the Non-Premium Behavior (`PremiumBehavior`)
 
-| やりたいこと | 使う API | 非プレミアム時の見た目・挙動 |
+| Goal | API | Non-Premium Appearance & Behavior |
 | --- | --- | --- |
-| **課金前は使わせず、タップでペイウォールを出したい**（例: データ書き出し、限定設定の ON/OFF） | `.premiumBehavior(.locked)`（デフォルト） | 鍵アイコン（`lock.fill`）を表示。タップすると `storeView` をシート表示。 |
-| **課金前でもプレビューや遷移先を見せつつ、有料機能であることを伝えたい**（例: アプリアイコン一覧の閲覧、カスタムテーマのプレビュー） | `.premiumBehavior(.badge)` | `PREMIUM` バッジを表示。操作自体はそのまま実行される。 |
+| **Lock the feature and present a paywall on interaction** (e.g., data export, pro settings) | `.premiumBehavior(.locked)` *(default)* | Displays a lock icon (`lock.fill`). Interacting presents `storeView` as a sheet. |
+| **Allow interaction/preview while indicating it is a premium feature** (e.g., browsing app icons, previewing themes) | `.premiumBehavior(.badge)` | Displays a `PREMIUM` badge. Interaction proceeds normally. |
 
-### 2. UI の種類に応じてコンポーネントを選ぶ
+### 2. Choose the Right Component for Your UI
 
-| 機能の UI | 使うコンポーネント | 用途の例 |
+| UI Pattern | Component | Example Use Cases |
 | --- | --- | --- |
-| 単発アクション | `PremiumButton` | 画像の高画質保存、CSV エクスポート、限定モーダル表示 |
-| 画面遷移 | `PremiumNavigationLink` | 詳細設定画面、限定コンテンツ一覧への遷移 |
-| ON / OFF 設定 | `PremiumToggle` | 広告非表示、自動バックアップ、高度な機能の有効化 |
-| 選択肢の切り替え | `PremiumPicker` | アプリアイコン、テーマカラー、並び替え条件の選択 |
-| 数値の調整 | `PremiumSlider` | フォントサイズ、画質、再生速度の調整 |
+| Action | `PremiumButton` | High-res export, CSV export, presenting a pro modal |
+| Navigation | `PremiumNavigationLink` | Navigating to advanced settings or premium content |
+| On / Off Setting | `PremiumToggle` | Ad-free mode, auto backup, advanced toggles |
+| Selection | `PremiumPicker` | App icon, theme color, sort order |
+| Numeric Adjustment | `PremiumSlider` | Font size, image quality, playback speed |
 
-### 3. 状態を伝える・訴求を出し分ける（Modifiers）
+### 3. Modifiers & State Propagation
 
-| やりたいこと | 使う API |
+| Goal | API |
 | --- | --- |
-| アプリ全体や特定画面に課金状態を渡す | `.premium(_ isPremium: Bool)` |
-| 機能ごとにペイウォールの訴求内容を変える | `.premiumFeatureIdentifier(_ identifier: String?)` |
-| バッジの見た目を独自デザインに変える | `.premiumBadgeStyle(_ style: some PremiumBadgeStyle)` |
-| UIKit 側と課金状態や振る舞いを共有する | `UITraitCollection.isPremium` / `premiumBehavior` / `premiumFeatureIdentifier` |
+| Provide premium entitlement state | `.premium(_ isPremium: Bool)` |
+| Pass a feature ID to customize paywall marketing content | `.premiumFeatureIdentifier(_ identifier: String?)` |
+| Customize the badge appearance and label | `.premiumBadgeStyle(_ style: some PremiumBadgeStyle)` |
+| Share state with UIKit | `UITraitCollection.isPremium` / `premiumBehavior` / `premiumFeatureIdentifier` |
 
 ---
 
 ## Quick Start
 
-### 1. ルート View で課金状態を注入する
+### 1. Inject Premium State at the Root
 
 ```swift
 import SwiftUI
@@ -65,7 +65,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                // デフォルト（.locked）: 非プレミアム時は鍵アイコンが表示され、タップでペイウォールが開く
+                // Default (.locked): shows a lock icon and opens the paywall when tapped
                 PremiumToggle(isOn: $isAutoBackupEnabled) {
                     Text("Auto Backup")
                 } storeView: { featureID in
@@ -73,7 +73,7 @@ struct ContentView: View {
                 }
                 .premiumFeatureIdentifier("auto_backup")
 
-                // .badge: 非プレミアム時でも遷移でき、Premium バッジが表示される
+                // .badge: allows navigation while displaying a Premium badge
                 PremiumNavigationLink {
                     AppIconPreviewView()
                 } label: {
@@ -89,9 +89,9 @@ struct ContentView: View {
 }
 ```
 
-### 2. 推奨パターン: アプリ共通の `storeView` をデフォルト化する
+### 2. Recommended Pattern: Define a Default `storeView`
 
-毎回 `storeView:` を書く代わりに、アプリ側で `extension` を定義しておくと、標準の `Button` や `Toggle` とほぼ同じ書き味になります。
+To avoid passing `storeView:` at every call site, extend the components in your app with your shared paywall view:
 
 ```swift
 import StoreKit
@@ -128,7 +128,7 @@ extension PremiumButton where StoreView == AppStoreView {
 }
 ```
 
-これにより、利用側はシンプルに書けます：
+Call sites then look just like standard SwiftUI controls:
 
 ```swift
 PremiumButton {
@@ -141,9 +141,9 @@ PremiumButton {
 
 ---
 
-## バッジのカスタマイズ
+## Customizing the Badge
 
-`PremiumBadgeStyle` を実装し、`.premiumBadgeStyle(_:)` でバッジの文言やデザインを差し替えられます。
+Conform to `PremiumBadgeStyle` and apply `.premiumBadgeStyle(_:)` to customize the badge's text and appearance:
 
 ```swift
 struct CapsulePremiumBadgeStyle: PremiumBadgeStyle {
@@ -163,19 +163,19 @@ ContentView()
 
 ---
 
-## UIKit との連携
+## UIKit Interoperability
 
-`isPremium`、`premiumBehavior`、`premiumFeatureIdentifier` はすべて `UITraitDefinition` として定義され、`UITraitBridgedEnvironmentKey` でブリッジされています。
+`isPremium`, `premiumBehavior`, and `premiumFeatureIdentifier` are defined as `UITraitDefinition` and bridged via `UITraitBridgedEnvironmentKey`:
 
 ```swift
-// UIKit 側から値を設定すると、配下の UIHostingController (SwiftUI) にも自動で反映されます
+// Values set in UIKit automatically propagate to child UIHostingControllers
 viewController.traitOverrides.isPremium = true
 viewController.traitOverrides.premiumBehavior = .locked
 viewController.traitOverrides.premiumFeatureIdentifier = "custom_theme"
 
-// UIKit 側から現在値を読み取る
+// Read the current value from UIKit
 if traitCollection.isPremium {
-    // プレミアムユーザー向け処理
+    // Premium-only behavior
 }
 ```
 
