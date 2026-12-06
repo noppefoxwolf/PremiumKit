@@ -38,3 +38,9 @@ extension UIMutableTraits {
         set { self[IsPremiumTrait.self] = newValue }
     }
 }
+
+extension View {
+    public func premium(_ isPremium: Bool) -> some View {
+        environment(\.isPremium, isPremium)
+    }
+}

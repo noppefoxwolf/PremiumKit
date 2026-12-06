@@ -4,20 +4,20 @@ public struct PremiumNavigationLink<Destination: View, StoreView: View, Label: V
     @Environment(\.isPremium)
     var isPremium
     
-    @Environment(\.isLockable)
-    var isLockable
+    @Environment(\.premiumBehavior)
+    var premiumBehavior
     
-    @Environment(\.featureIdentifier)
+    @Environment(\.premiumFeatureIdentifier)
     var featureIdentifier
     
     @State
     var isPresented: Bool = false
     
-    @ViewBuilder 
+    @ViewBuilder
     let destination: () -> Destination
     
     @ViewBuilder
-    let storeView: (String) -> StoreView
+    let storeView: (String?) -> StoreView
     
     @ViewBuilder
     let label: () -> Label
@@ -25,7 +25,7 @@ public struct PremiumNavigationLink<Destination: View, StoreView: View, Label: V
     public init(
         @ViewBuilder destination: @escaping () -> Destination,
         @ViewBuilder label: @escaping () -> Label,
-        @ViewBuilder storeView: @escaping (String) -> StoreView
+        @ViewBuilder storeView: @escaping (String?) -> StoreView
     ) {
         self.destination = destination
         self.label = label
@@ -33,23 +33,25 @@ public struct PremiumNavigationLink<Destination: View, StoreView: View, Label: V
     }
     
     public var body: some View {
-        switch (isLockable, isPremium) {
-        case (true, false):
-            Button(action: {
-                isPresented.toggle()
-            }, label: {
-                LockedLabel(label: label)
-            })
-            .sheet(isPresented: $isPresented) {
-                storeView(featureIdentifier)
+        Group {
+            switch (premiumBehavior, isPremium) {
+            case (.locked, false):
+                Button(action: {
+                    isPresented = true
+                }, label: {
+                    LockedLabel(label: label)
+                })
+            default:
+                NavigationLink(
+                    destination: destination,
+                    label: {
+                        PremiumLabel(label: label)
+                    }
+                )
             }
-        default:
-            NavigationLink(
-                destination: destination,
-                label: {
-                    PremiumLabel(label: label)
-                }
-            )
+        }
+        .sheet(isPresented: $isPresented) {
+            storeView(featureIdentifier)
         }
     }
 }

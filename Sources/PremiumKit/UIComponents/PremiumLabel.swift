@@ -4,16 +4,16 @@ struct PremiumLabel<Label: View>: View {
     @Environment(\.isPremium)
     var isPremium
     
-    @Environment(\.isLockable)
-    var isLockable
+    @Environment(\.premiumBehavior)
+    var premiumBehavior
     
     let label: () -> Label
     
     var body: some View {
-        switch (isLockable, isPremium) {
-        case (true, false):
+        switch (premiumBehavior, isPremium) {
+        case (.locked, false):
             LockedLabel(label: label)
-        case (false, false):
+        case (.badge, false):
             LabeledContent(
                 content: {
                     PremiumBadge()
@@ -27,4 +27,3 @@ struct PremiumLabel<Label: View>: View {
         }
     }
 }
-

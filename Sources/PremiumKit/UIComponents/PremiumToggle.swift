@@ -4,6 +4,12 @@ public struct PremiumToggle<Label: View, StoreView: View>: View {
     @Environment(\.isPremium)
     var isPremium
     
+    @Environment(\.premiumBehavior)
+    var premiumBehavior
+    
+    @Environment(\.premiumFeatureIdentifier)
+    var featureIdentifier
+    
     @State
     var isPresented: Bool = false
     
@@ -11,7 +17,7 @@ public struct PremiumToggle<Label: View, StoreView: View>: View {
     var isOn: Bool
     
     @ViewBuilder
-    let storeView: () -> StoreView
+    let storeView: (String?) -> StoreView
     
     @ViewBuilder
     let label: () -> Label
@@ -19,24 +25,30 @@ public struct PremiumToggle<Label: View, StoreView: View>: View {
     public init(
         isOn: Binding<Bool>,
         @ViewBuilder label: @escaping () -> Label,
-        @ViewBuilder storeView: @escaping () -> StoreView) {
+        @ViewBuilder storeView: @escaping (String?) -> StoreView
+    ) {
         self._isOn = isOn
         self.label = label
         self.storeView = storeView
     }
     
     public var body: some View {
-        if isPremium {
-            Toggle(isOn: _isOn, label: label)
-        } else {
-            Button(action: {
-                isPresented.toggle()
-            }, label: {
-                LockedLabel(label: label)
-            })
-            .sheet(isPresented: $isPresented) {
-                storeView()
+        Group {
+            switch (premiumBehavior, isPremium) {
+            case (.locked, false):
+                Button(action: {
+                    isPresented = true
+                }, label: {
+                    LockedLabel(label: label)
+                })
+            default:
+                Toggle(isOn: _isOn) {
+                    PremiumLabel(label: label)
+                }
             }
+        }
+        .sheet(isPresented: $isPresented) {
+            storeView(featureIdentifier)
         }
     }
 }

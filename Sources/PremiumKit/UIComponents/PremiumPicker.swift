@@ -4,7 +4,10 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
     @Environment(\.isPremium)
     var isPremium
     
-    @Environment(\.featureIdentifier)
+    @Environment(\.premiumBehavior)
+    var premiumBehavior
+    
+    @Environment(\.premiumFeatureIdentifier)
     var featureIdentifier
     
     @State
@@ -14,7 +17,7 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
     var selection: SelectionValue
     
     @ViewBuilder
-    let storeView: (String) -> StoreView
+    let storeView: (String?) -> StoreView
     
     @ViewBuilder
     let label: () -> Label
@@ -26,7 +29,8 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
         selection: Binding<SelectionValue>,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder label: @escaping () -> Label,
-        @ViewBuilder storeView: @escaping (String) -> StoreView) {
+        @ViewBuilder storeView: @escaping (String?) -> StoreView
+    ) {
         self._selection = selection
         self.content = content
         self.label = label
@@ -34,18 +38,22 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
     }
     
     public var body: some View {
-        if isPremium {
-            Picker(selection: _selection, content: content, label: label)
-        } else {
-            Button(action: {
-                isPresented.toggle()
-            }, label: {
-                LockedLabel(label: label)
-            })
-            .sheet(isPresented: $isPresented) {
-                storeView(featureIdentifier)
+        Group {
+            switch (premiumBehavior, isPremium) {
+            case (.locked, false):
+                Button(action: {
+                    isPresented = true
+                }, label: {
+                    LockedLabel(label: label)
+                })
+            default:
+                Picker(selection: _selection, content: content) {
+                    PremiumLabel(label: label)
+                }
             }
+        }
+        .sheet(isPresented: $isPresented) {
+            storeView(featureIdentifier)
         }
     }
 }
-

@@ -4,10 +4,10 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
     @Environment(\.isPremium)
     var isPremium
     
-    @Environment(\.isLockable)
-    var isLockable
+    @Environment(\.premiumBehavior)
+    var premiumBehavior
     
-    @Environment(\.featureIdentifier)
+    @Environment(\.premiumFeatureIdentifier)
     var featureIdentifier
     
     @State
@@ -16,7 +16,7 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
     let action: () -> Void
     
     @ViewBuilder
-    let storeView: (String) -> StoreView
+    let storeView: (String?) -> StoreView
     
     @ViewBuilder
     let label: () -> Label
@@ -24,7 +24,8 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
     public init(
         action: @escaping () -> Void,
         @ViewBuilder label: @escaping () -> Label,
-        @ViewBuilder storeView: @escaping (String) -> StoreView) {
+        @ViewBuilder storeView: @escaping (String?) -> StoreView
+    ) {
         self.action = action
         self.label = label
         self.storeView = storeView
@@ -40,9 +41,9 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
     }
     
     func buttonAction() {
-        switch (isLockable, isPremium) {
-        case (true, false):
-            isPresented.toggle()
+        switch (premiumBehavior, isPremium) {
+        case (.locked, false):
+            isPresented = true
         default:
             action()
         }

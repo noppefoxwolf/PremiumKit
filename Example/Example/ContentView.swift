@@ -28,26 +28,28 @@ struct ContentView: View {
     var isManageSubscriptionsSheetPresented: Bool = false
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             List {
                 Section(content: {
                     components
                 }, header: {
-                    Text("Lockable = true")
-                }).lockable()
+                    Text("Behavior = .locked")
+                })
+                .premiumBehavior(.locked)
                 
                 Section(content: {
                     components
                 }, header: {
-                    Text("Lockable = false")
+                    Text("Behavior = .badge")
                 })
+                .premiumBehavior(.badge)
                 
                 Section(content: {
                     components
                 }, header: {
-                    Text("Default")
+                    Text("Premium = true")
                 })
-                .environment(\.isPremium, true)
+                .premium(true)
             }
             .toolbar(content: {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -58,7 +60,7 @@ struct ContentView: View {
                 
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        isManageSubscriptionsSheetPresented.toggle()
+                        isManageSubscriptionsSheetPresented = true
                     } label: {
                         Image(systemName: "crown")
                     }
@@ -69,7 +71,7 @@ struct ContentView: View {
             ChildView()
         })
         .manageSubscriptionsSheet(isPresented: $isManageSubscriptionsSheetPresented)
-        .environment(\.isPremium, isPremium)
+        .premium(isPremium)
     }
     
     @ViewBuilder
@@ -82,20 +84,18 @@ struct ContentView: View {
         
         PremiumButton(
             action: {
-                isPresented.toggle()
+                isPresented = true
             },
             label: {
                 Text("App Icon")
             }
-        ).featureIdentifier(ExampleFeature.appIcon.rawValue)
+        )
+        .premiumFeatureIdentifier(ExampleFeature.appIcon.rawValue)
         
         PremiumToggle(
             isOn: $isOn,
             label: {
                 Text("Show User Info")
-            },
-            storeView: {
-                Text("Store")
             }
         )
         
@@ -103,13 +103,14 @@ struct ContentView: View {
             selection: $selection,
             content: {
                 ForEach(SelectionValue.allCases, id: \.self) { value in
-                    Text(value.rawValue).tag(value.rawValue)
+                    Text(value.rawValue).tag(value)
                 }
             },
             label: {
                 Text("Who is favourite animal?")
             }
-        ).featureIdentifier(ExampleFeature.animal.rawValue)
+        )
+        .premiumFeatureIdentifier(ExampleFeature.animal.rawValue)
         
         PremiumSlider(
             value: $value,
@@ -123,16 +124,12 @@ struct ContentView: View {
             },
             maximumValueLabel: {
                 Image(systemName: "textformat.size.larger")
-            },
-            storeView: {
-                Text("Store")
             }
         )
     }
 }
 
 struct ChildView: View {
-    
     @State
     var isPremium: Bool = true
     
@@ -150,7 +147,6 @@ struct ChildView: View {
                 Text("isPremium")
             }
         }
-        .environment(\.isPremium, isPremium)
+        .premium(isPremium)
     }
 }
-

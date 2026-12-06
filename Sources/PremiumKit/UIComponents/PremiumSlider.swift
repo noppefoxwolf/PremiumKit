@@ -4,13 +4,19 @@ public struct PremiumSlider<Value: BinaryFloatingPoint, ValueLabel: View, Label:
     @Environment(\.isPremium)
     var isPremium
     
+    @Environment(\.premiumBehavior)
+    var premiumBehavior
+    
+    @Environment(\.premiumFeatureIdentifier)
+    var featureIdentifier
+    
     @State
     var isPresented: Bool = false
     
     @Binding
     var value: Value
     
-    let inRange: ClosedRange<Value>
+    let bounds: ClosedRange<Value>
     
     let step: Value.Stride
     
@@ -24,18 +30,19 @@ public struct PremiumSlider<Value: BinaryFloatingPoint, ValueLabel: View, Label:
     let maximumValueLabel: () -> ValueLabel
     
     @ViewBuilder
-    let storeView: () -> StoreView
+    let storeView: (String?) -> StoreView
     
     public init(
         value: Binding<Value>,
-        in inRange: ClosedRange<Value>,
-        step: Value.Stride,
-        label: @escaping () -> Label,
-        minimumValueLabel: @escaping () -> ValueLabel,
-        maximumValueLabel: @escaping () -> ValueLabel,
-        storeView: @escaping () -> StoreView) {
+        in bounds: ClosedRange<Value>,
+        step: Value.Stride = 1,
+        @ViewBuilder label: @escaping () -> Label,
+        @ViewBuilder minimumValueLabel: @escaping () -> ValueLabel,
+        @ViewBuilder maximumValueLabel: @escaping () -> ValueLabel,
+        @ViewBuilder storeView: @escaping (String?) -> StoreView
+    ) {
         self._value = value
-        self.inRange = inRange
+        self.bounds = bounds
         self.step = step
         self.label = label
         self.minimumValueLabel = minimumValueLabel
@@ -44,24 +51,29 @@ public struct PremiumSlider<Value: BinaryFloatingPoint, ValueLabel: View, Label:
     }
     
     public var body: some View {
-        if isPremium {
-            Slider(
-                value: _value,
-                in: inRange,
-                step: step,
-                label: label,
-                minimumValueLabel: minimumValueLabel,
-                maximumValueLabel: maximumValueLabel
-            )
-        } else {
-            Button(action: {
-                isPresented.toggle()
-            }, label: {
-                LockedLabel(label: label)
-            })
-            .sheet(isPresented: $isPresented) {
-                storeView()
+        Group {
+            switch (premiumBehavior, isPremium) {
+            case (.locked, false):
+                Button(action: {
+                    isPresented = true
+                }, label: {
+                    LockedLabel(label: label)
+                })
+            default:
+                Slider(
+                    value: _value,
+                    in: bounds,
+                    step: step,
+                    label: {
+                        PremiumLabel(label: label)
+                    },
+                    minimumValueLabel: minimumValueLabel,
+                    maximumValueLabel: maximumValueLabel
+                )
             }
+        }
+        .sheet(isPresented: $isPresented) {
+            storeView(featureIdentifier)
         }
     }
 }

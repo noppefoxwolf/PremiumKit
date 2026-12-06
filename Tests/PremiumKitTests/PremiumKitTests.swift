@@ -1,12 +1,35 @@
-import XCTest
+import SwiftUI
+import UIKit
+import Testing
 @testable import PremiumKit
 
-final class PremiumKitTests: XCTestCase {
-    func testExample() throws {
-        // XCTest Documentation
-        // https://developer.apple.com/documentation/xctest
+@Suite
+struct PremiumKitTests {
+    @Test
+    func defaultEnvironmentValues() {
+        let env = EnvironmentValues()
+        #expect(env.isPremium == false)
+        #expect(env.premiumBehavior == .locked)
+        #expect(env.premiumFeatureIdentifier == nil)
+    }
 
-        // Defining Test Cases and Test Methods
-        // https://developer.apple.com/documentation/xctest/defining_test_cases_and_test_methods
+    @Test
+    func defaultTraitValues() {
+        let traits = UITraitCollection()
+        #expect(traits.isPremium == false)
+        #expect(traits.premiumBehavior == .locked)
+        #expect(traits.premiumFeatureIdentifier == nil)
+    }
+
+    @Test
+    func traitCollectionMutation() {
+        let traits = UITraitCollection(mutations: { mutableTraits in
+            mutableTraits.isPremium = true
+            mutableTraits.premiumBehavior = .badge
+            mutableTraits.premiumFeatureIdentifier = "appIcon"
+        })
+        #expect(traits.isPremium == true)
+        #expect(traits.premiumBehavior == .badge)
+        #expect(traits.premiumFeatureIdentifier == "appIcon")
     }
 }
