@@ -11,6 +11,26 @@ struct PremiumKitTests {
         #expect(env.isPremium == false)
         #expect(env.premiumBehavior == .locked)
         #expect(env.premiumFeatureIdentifier == nil)
+        #expect(env.presentPremiumStore == nil)
+    }
+
+    @Test
+    @MainActor
+    func presentPremiumStoreAction() {
+        @MainActor
+        final class Recorder {
+            var featureIdentifiers: [String?] = []
+        }
+
+        let recorder = Recorder()
+        let action = PresentPremiumStoreAction { featureIdentifier in
+            recorder.featureIdentifiers.append(featureIdentifier)
+        }
+
+        action("appIcon")
+        action()
+
+        #expect(recorder.featureIdentifiers == ["appIcon", nil])
     }
 
     @Test

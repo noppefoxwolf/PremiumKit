@@ -10,6 +10,9 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
     @Environment(\.premiumFeatureIdentifier)
     var featureIdentifier
     
+    @Environment(\.presentPremiumStore)
+    var presentPremiumStore
+    
     @State
     var isPresented: Bool = false
     
@@ -35,15 +38,21 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
         Button(action: buttonAction, label: {
             PremiumLabel(label: label)
         })
-        .sheet(isPresented: $isPresented) {
-            storeView(featureIdentifier)
-        }
+        .premiumStoreFallbackSheet(
+            isPresented: $isPresented,
+            featureIdentifier: featureIdentifier,
+            storeView: storeView
+        )
     }
     
     func buttonAction() {
         switch (premiumBehavior, isPremium) {
         case (.locked, false):
-            isPresented = true
+            if let presentPremiumStore {
+                presentPremiumStore(featureIdentifier)
+            } else {
+                isPresented = true
+            }
         default:
             action()
         }

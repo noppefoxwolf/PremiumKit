@@ -44,6 +44,7 @@ dependencies: [
 | Goal | API |
 | --- | --- |
 | Provide premium entitlement state | `.premium(_ isPremium: Bool)` |
+| Present the paywall from a single container-level sheet | `.premiumStoreSheet(onDismiss:content:)` |
 | Pass a feature ID to customize paywall marketing content | `.premiumFeatureIdentifier(_ identifier: String?)` |
 | Customize the badge appearance and label | `.premiumBadgeStyle(_ style: some PremiumBadgeStyle)` |
 | Share state with UIKit | `UITraitCollection.isPremium` / `premiumBehavior` / `premiumFeatureIdentifier` |
@@ -52,7 +53,9 @@ dependencies: [
 
 ## Quick Start
 
-### 1. Inject Premium State at the Root
+### 1. Inject Premium State and Store Sheet at the Root
+
+When using `PremiumKit` controls inside `List` or `Form`, apply `.premiumStoreSheet` outside the `List` or `Form` so all descendant controls present from a single container-level `.sheet` instead of per-cell sheets:
 
 ```swift
 import SwiftUI
@@ -85,6 +88,9 @@ struct ContentView: View {
             }
         }
         .premium(isPremium)
+        .premiumStoreSheet { featureID in
+            PaywallView(featureID: featureID)
+        }
     }
 }
 ```

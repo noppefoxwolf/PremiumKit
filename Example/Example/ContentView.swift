@@ -72,6 +72,9 @@ struct ContentView: View {
         })
         .manageSubscriptionsSheet(isPresented: $isManageSubscriptionsSheetPresented)
         .premium(isPremium)
+        .premiumStoreSheet { featureIdentifier in
+            DefaultStoreView(featureIdentifier: featureIdentifier)
+        }
     }
     
     @ViewBuilder
@@ -148,5 +151,8 @@ struct ChildView: View {
             }
         }
         .premium(isPremium)
+        .premiumStoreSheet { featureIdentifier in
+            DefaultStoreView(featureIdentifier: featureIdentifier)
+        }
     }
 }
