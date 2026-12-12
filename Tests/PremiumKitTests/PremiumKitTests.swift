@@ -15,6 +15,16 @@ struct PremiumKitTests {
     }
 
     @Test
+    func presentPremiumStoreEnvironmentRoundTrip() {
+        var env = EnvironmentValues()
+        let action = PresentPremiumStoreAction { _ in }
+        env.presentPremiumStore = action
+        #expect(env.presentPremiumStore == action)
+        env.presentPremiumStore = nil
+        #expect(env.presentPremiumStore == nil)
+    }
+
+    @Test
     @MainActor
     func presentPremiumStoreAction() {
         @MainActor
@@ -31,6 +41,30 @@ struct PremiumKitTests {
         action()
 
         #expect(recorder.featureIdentifiers == ["appIcon", nil])
+    }
+
+    @Test
+    @MainActor
+    func storeSheetControllerPreventsDuplicatePresentationAndAllowsRepresent() {
+        let controller = PremiumStoreSheetController()
+        #expect(controller.presentation == nil)
+        #expect(controller.presentAction == controller.presentAction)
+
+        controller.presentAction("appIcon")
+        let firstPresentation = controller.presentation
+        #expect(firstPresentation?.featureIdentifier == "appIcon")
+
+        // Subsequent triggers while already presented should be ignored.
+        controller.presentAction("animal")
+        #expect(controller.presentation?.id == firstPresentation?.id)
+        #expect(controller.presentation?.featureIdentifier == "appIcon")
+
+        // Dismissing allows presenting a new sheet.
+        controller.presentation = nil
+        controller.presentAction("animal")
+        let secondPresentation = controller.presentation
+        #expect(secondPresentation?.featureIdentifier == "animal")
+        #expect(secondPresentation?.id != firstPresentation?.id)
     }
 
     @Test

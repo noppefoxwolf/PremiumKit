@@ -1,15 +1,23 @@
+import Foundation
+import Observation
 import SwiftUI
 
-public struct PresentPremiumStoreAction: Sendable {
+public struct PresentPremiumStoreAction: Sendable, Equatable {
+    private let id: UUID
     private let handler: @MainActor @Sendable (String?) -> Void
 
     public init(handler: @escaping @MainActor @Sendable (String?) -> Void) {
+        self.id = UUID()
         self.handler = handler
     }
 
     @MainActor
     public func callAsFunction(_ featureIdentifier: String? = nil) {
         handler(featureIdentifier)
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id
     }
 }
 
@@ -24,15 +32,23 @@ extension EnvironmentValues {
     }
 }
 
-private struct PremiumStorePresentation: Identifiable, Sendable {
+struct PremiumStorePresentation: Identifiable, Sendable {
     let id = UUID()
     let featureIdentifier: String?
 }
 
 @MainActor
 @Observable
-private final class PremiumStoreSheetController {
+final class PremiumStoreSheetController {
     var presentation: PremiumStorePresentation?
+
+    @ObservationIgnored
+    lazy var presentAction: PresentPremiumStoreAction = PresentPremiumStoreAction { [weak self] featureIdentifier in
+        guard let self, self.presentation == nil else { return }
+        self.presentation = PremiumStorePresentation(
+            featureIdentifier: featureIdentifier
+        )
+    }
 }
 
 private struct PremiumStoreSheetModifier<StoreView: View>: ViewModifier {
@@ -46,16 +62,8 @@ private struct PremiumStoreSheetModifier<StoreView: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var controller = controller
-        let storeController = self.controller
         content
-            .environment(
-                \.presentPremiumStore,
-                PresentPremiumStoreAction { featureIdentifier in
-                    storeController.presentation = PremiumStorePresentation(
-                        featureIdentifier: featureIdentifier
-                    )
-                }
-            )
+            .environment(\.presentPremiumStore, controller.presentAction)
             .sheet(item: $controller.presentation, onDismiss: onDismiss) { presentation in
                 storeContent(presentation.featureIdentifier)
             }
@@ -89,7 +97,19 @@ extension View {
     /// Presents the store view from a single container-level sheet whenever a descendant
     /// premium control triggers paywall presentation.
     ///
-    /// Apply this modifier outside `List` or `Form` to avoid cell-level sheet dismissal issues.
+    /// Apply this modifier once at the root of a navigation container (outside `List` or `Form`)
+    /// to avoid cell-level sheet dismissal issues. While this modifier is active, descendant
+    /// `PremiumKit` controls invoke this sheet and ignore their per-control `storeView` fallback.
+    ///
+    /// - Important:
+    ///   - Avoid conditionally attaching or removing this modifier at runtime, as switching
+    ///     between container-level presentation and fallback sheets changes descendant view identity.
+    ///   - Modal sheets (`.sheet` / `.fullScreenCover`) inherit `presentPremiumStore` from their
+    ///     presenting view. If a presented modal contains `PremiumKit` controls, apply
+    ///     `.premiumStoreSheet` again at the modal's root (or clear it with
+    ///     `.environment(\.presentPremiumStore, nil)`).
+    ///   - Unlike `isPremium`, `presentPremiumStore` is SwiftUI-only and does not bridge across
+    ///     `UITraitCollection` / `UIHostingController` boundaries.
     public func premiumStoreSheet<StoreView: View>(
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (String?) -> StoreView

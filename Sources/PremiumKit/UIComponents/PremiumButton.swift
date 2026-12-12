@@ -48,13 +48,17 @@ public struct PremiumButton<Label: View, StoreView: View>: View {
     func buttonAction() {
         switch (premiumBehavior, isPremium) {
         case (.locked, false):
-            if let presentPremiumStore {
-                presentPremiumStore(featureIdentifier)
-            } else {
-                isPresented = true
-            }
+            presentStore()
         default:
             action()
+        }
+    }
+    
+    private func presentStore() {
+        if let presentPremiumStore {
+            presentPremiumStore(featureIdentifier)
+        } else {
+            isPresented = true
         }
     }
 }
