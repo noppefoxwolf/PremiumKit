@@ -44,6 +44,7 @@ dependencies: [
 | Goal | API |
 | --- | --- |
 | Provide premium entitlement state | `.premium(_ isPremium: Bool)` |
+| Present the paywall from a single container-level sheet | `.premiumStoreSheet(onDismiss:content:)` |
 | Pass a feature ID to customize paywall marketing content | `.premiumFeatureIdentifier(_ identifier: String?)` |
 | Customize the badge appearance and label | `.premiumBadgeStyle(_ style: some PremiumBadgeStyle)` |
 | Share state with UIKit | `UITraitCollection.isPremium` / `premiumBehavior` / `premiumFeatureIdentifier` |
@@ -52,7 +53,9 @@ dependencies: [
 
 ## Quick Start
 
-### 1. Inject Premium State at the Root
+### 1. Inject Premium State and Store Sheet at the Root
+
+When using `PremiumKit` controls inside `List` or `Form`, apply `.premiumStoreSheet` once at the container root (outside `List` or `Form`) so all descendant controls present from a single container-level `.sheet` instead of per-cell sheets. While `.premiumStoreSheet` is active, its `content` takes precedence and each control's `storeView` acts as a fallback.
 
 ```swift
 import SwiftUI
@@ -85,9 +88,14 @@ struct ContentView: View {
             }
         }
         .premium(isPremium)
+        .premiumStoreSheet { featureID in
+            PaywallView(featureID: featureID)
+        }
     }
 }
 ```
+
+> **Note on nested modals & containers:** Apply `.premiumStoreSheet` once per navigation container rather than nesting it in child views. Because SwiftUI sheets inherit environment values from their presenting view, if you present a `.sheet` or `.fullScreenCover` containing `PremiumKit` controls from inside a `.premiumStoreSheet` hierarchy, re-apply `.premiumStoreSheet` at the modal's root (or clear it with `.environment(\.presentPremiumStore, nil)`).
 
 ### 2. Recommended Pattern: Define a Default `storeView`
 
@@ -178,6 +186,8 @@ if traitCollection.isPremium {
     // Premium-only behavior
 }
 ```
+
+`presentPremiumStore` is SwiftUI-only and does not bridge across `UITraitCollection` / `UIHostingController` boundaries; `PremiumKit` controls hosted across a UIKit boundary automatically fall back to their local `.sheet` presentation unless `.premiumStoreSheet` is applied inside that hosting controller.
 
 ---
 

@@ -72,6 +72,9 @@ struct ContentView: View {
         })
         .manageSubscriptionsSheet(isPresented: $isManageSubscriptionsSheetPresented)
         .premium(isPremium)
+        .premiumStoreSheet { featureIdentifier in
+            DefaultStoreView(featureIdentifier: featureIdentifier)
+        }
     }
     
     @ViewBuilder
@@ -148,5 +151,9 @@ struct ChildView: View {
             }
         }
         .premium(isPremium)
+        // Re-apply at the modal root so paywalls present from this sheet rather than its parent.
+        .premiumStoreSheet { featureIdentifier in
+            DefaultStoreView(featureIdentifier: featureIdentifier)
+        }
     }
 }

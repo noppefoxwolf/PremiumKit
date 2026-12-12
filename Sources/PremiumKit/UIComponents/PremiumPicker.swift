@@ -10,6 +10,9 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
     @Environment(\.premiumFeatureIdentifier)
     var featureIdentifier
     
+    @Environment(\.presentPremiumStore)
+    var presentPremiumStore
+    
     @State
     var isPresented: Bool = false
     
@@ -41,9 +44,7 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
         Group {
             switch (premiumBehavior, isPremium) {
             case (.locked, false):
-                Button(action: {
-                    isPresented = true
-                }, label: {
+                Button(action: presentStore, label: {
                     LockedLabel(label: label)
                 })
             default:
@@ -52,8 +53,18 @@ public struct PremiumPicker<SelectionValue: Hashable, Content: View, Label: View
                 }
             }
         }
-        .sheet(isPresented: $isPresented) {
-            storeView(featureIdentifier)
+        .premiumStoreFallbackSheet(
+            isPresented: $isPresented,
+            featureIdentifier: featureIdentifier,
+            storeView: storeView
+        )
+    }
+    
+    private func presentStore() {
+        if let presentPremiumStore {
+            presentPremiumStore(featureIdentifier)
+        } else {
+            isPresented = true
         }
     }
 }
